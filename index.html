@@ -235,7 +235,6 @@ h1{margin:0 0 6px;letter-spacing:.02em;font-family:'Playfair Display',serif;font
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
 button.btn{background:transparent;border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
 button.btn:hover{background:rgba(184,147,90,.14)}
-#ghClue{font-size:13px;color:var(--accent);letter-spacing:3px;font-weight:700}
 .foot{margin:16px 0 0;text-align:center;color:var(--text-secondary);font-size:12px}
 body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;background:var(--qa-tex) center/cover no-repeat}
 @media (prefers-color-scheme:light){body::before{background:var(--radial-bg)}}
@@ -259,11 +258,9 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;
     </div>
     <div class="row">
       <button class="btn" type="button" id="ghResetBtn">Start over</button>
-      <button class="btn" type="button" id="ghClueBtn" style="display:none">Give me a clue</button>
-      <span id="ghClue"></span>
     </div>
   </div>
-  <p class="foot">A game by Monsieur Alpha. Just for fun. Your best time is saved only in this browser.</p>
+  <p class="foot">A game by Monsieur Alpha. Just for fun. Your best time is saved only in this browser.<br>Made by Raden Ananta, Indonesia.</p>
 </main>
 <script>
 // Catch the H. H runs from the pointer until the real order has been tapped; letters tapped in order stay fixed.
@@ -271,7 +268,7 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;
 const SALT = 'ma-h-9f3', CHECK = ["b2ado9essf","1bfu1erca2n","21ps3kujdw4","wqp7hmtj4j","eb652psydc","14mf4ekuvx0","17uca0m4vpc"];
 function fp(str){ let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
-const GH = { letters: ['H','A','B','C','J','K','G'], got: [], keys: {}, progress: 0, taps: 0, wrong: 0, t0: 0, tick: null, done: false, layout: null, ready: false, clue: 0 };
+const GH = { letters: ['H','A','B','C','J','K','G'], got: [], keys: {}, progress: 0, taps: 0, wrong: 0, t0: 0, tick: null, done: false, layout: null, ready: false };
 const $ = id => document.getElementById(id);
 const BEST_KEY = 'catch_the_h_best';
 function ghRnd(n){ return Math.floor(Math.random() * n); }
@@ -293,7 +290,6 @@ function ghStat(){
   $('ghTaps').textContent = GH.taps; $('ghWrong').textContent = GH.wrong;
   const el = GH.t0 ? ((GH.done ? GH.tEnd : Date.now()) - GH.t0) / 1000 : 0; $('ghTime').textContent = el.toFixed(1) + 's';
   const b = ghBestGet(); $('ghBest').textContent = b ? b.toFixed(1) + 's' : '-';
-  $('ghClueBtn').style.display = (GH.wrong >= 12 && !GH.done) ? 'inline-block' : 'none';
 }
 function ghSay(t, ok){ const e = $('ghStatus'); e.textContent = t || ''; e.className = 'gh-status' + (ok ? ' ok' : ''); }
 function ghPress(L){
@@ -315,13 +311,10 @@ function ghPress(L){
   ghStat();
 }
 function ghRun(){ if (GH.done || GH.progress >= GH.letters.length - 1) return false; ghPlace(); return true; }
-// The clue is found by search: try letter orders until one matches the stored fingerprints.
-function ghSolve(prefix){ if (prefix.length === GH.letters.length) return prefix; for (const L of GH.letters) { if (prefix.indexOf(L) >= 0) continue; if (fp(SALT + prefix.join('') + L) === CHECK[prefix.length]) { const r = ghSolve(prefix.concat(L)); if (r) return r; } } return null; }
-function ghClue(){ if (!GH.solved) GH.solved = ghSolve([]); const sec = GH.solved || []; GH.clue = Math.min(sec.length, GH.clue + 1); $('ghClue').textContent = sec.slice(0, GH.clue).join(' ') + (GH.clue < sec.length ? ' ...' : ''); }
 function ghReset(){
-  clearInterval(GH.tick); Object.assign(GH, { got: [], progress: 0, taps: 0, wrong: 0, t0: 0, done: false, layout: null, clue: 0 });
+  clearInterval(GH.tick); Object.assign(GH, { got: [], progress: 0, taps: 0, wrong: 0, t0: 0, done: false, layout: null });
   Object.keys(GH.keys).forEach(k => { GH.keys[k].disabled = false; GH.keys[k].style.borderColor = ''; });
-  $('ghClue').textContent = ''; ghSay(''); ghPlace(); ghStat();
+  ghSay(''); ghPlace(); ghStat();
 }
 (function init(){
   const f = $('ghField');
@@ -329,7 +322,7 @@ function ghReset(){
   GH.keys.H.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') ghRun(); });
   GH.keys.H.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && ghRun()) e.preventDefault(); });
   window.addEventListener('resize', () => { if (f.clientWidth) ghPlace(); });
-  $('ghResetBtn').addEventListener('click', ghReset); $('ghClueBtn').addEventListener('click', ghClue);
+  $('ghResetBtn').addEventListener('click', ghReset);
   GH.ready = true; ghPlace(); ghStat();
 })();
 </script>
